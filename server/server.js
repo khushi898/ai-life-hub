@@ -1,6 +1,7 @@
 import express from "express";
 import cors  from "cors";
 import dotenv from "dotenv";
+import connectDB from "./config/db.js";
 
 dotenv.config(); //load value from env  
 
@@ -35,6 +36,7 @@ app.use((err,req ,res ,next)=>{
         message:"Internal Server Issue"
     });
 });
+connectDB();
 
 app.listen(PORT,()=>{
     console.log(`Server is working on port ${PORT}`);
