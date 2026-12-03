@@ -1,0 +1,41 @@
+import express from "express";
+import cors  from "cors";
+import dotenv from "dotenv";
+
+dotenv.config(); //load value from env  
+
+const app=express();
+const PORT=process.env.PORT || 5000;
+
+//Middleware  
+app.use(cors({
+    origin:process.env.CLIENT_URL
+}));
+app.use(express.json());  
+
+// Test route  
+app.get("/api/health",(req ,res)=>{
+    res.json({
+        status:true,
+        message:"AI Life Hub server is running"
+    });
+});
+//Route not found  
+app.use((req ,res)=>{
+    res.status(404).json({
+        status:false,
+        message:"Route not found"
+    });
+});
+//Error handler  
+app.use((err,req ,res ,next)=>{
+    console.error(err);
+    res.status(500).json({
+        status:false,
+        message:"Internal Server Issue"
+    });
+});
+
+app.listen(PORT,()=>{
+    console.log(`Server is working on port ${PORT}`);
+})
