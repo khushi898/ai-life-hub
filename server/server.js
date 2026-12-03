@@ -2,7 +2,7 @@ import express from "express";
 import cors  from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
-
+import authRoutes from "./routes/authRoutes.js";
 dotenv.config(); //load value from env  
 
 const app=express();
@@ -21,6 +21,7 @@ app.get("/api/health",(req ,res)=>{
         message:"AI Life Hub server is running"
     });
 });
+app.use("/api/auth",authRoutes);
 //Route not found  
 app.use((req ,res)=>{
     res.status(404).json({
