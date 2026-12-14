@@ -18,6 +18,10 @@ const userSchema=new mongoose.Schema({
         required:true,
         minlength:6,
     },
+    isPro:{
+        type:Boolean,
+        default:false
+    },
 },
   {timestamps:true}
 );
