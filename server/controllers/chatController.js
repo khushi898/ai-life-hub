@@ -1,13 +1,21 @@
 import Groq from "groq-sdk";
 import Chat from "../models/Chat.js";
+import { tools, runTool } from "../ai/tools.js"; // 🆕 NEW: the AI's tools
 
-// Instructions for the AI: its "personality"
-const SYSTEM_PROMPT =
-  "You are the friendly assistant inside AI Life Hub. " +
-  "You help the user plan their day, stay productive and organise tasks. " +
-  "Keep answers short, clear and kind.";
+// 🆕 CHANGED: instructions are now a function, so it knows today's date
+const getSystemPrompt = () => {
+  const today = new Date().toISOString().slice(0, 10); // e.g. 2026-12-14
+  return (
+    "You are the friendly assistant inside AI Life Hub. " +
+    "You help the user plan their day, stay productive and organise tasks. " +
+    `Today's date is ${today}. ` +
+    "When the user asks to add, show or complete tasks, use the tools. " +
+    "After using a tool, briefly confirm what you did. " +
+    "Keep answers short, clear and kind."
+  );
+};
 
-// SEND a message, get the AI reply
+// SEND a message, get the AI reply (the AI can now use tools)
 export const sendMessage = async (req, res) => {
   try {
     const { message } = req.body;
@@ -31,17 +39,54 @@ export const sendMessage = async (req, res) => {
       content: m.content,
     }));
 
+    // 🆕 The conversation we send: instructions + recent messages
+    const messages = [{ role: "system", content: getSystemPrompt() }, ...recentMessages];
+
     // 4. Ask Groq
     const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+    let reply = "";
 
-    const completion = await groq.chat.completions.create({
-      model: process.env.GROQ_MODEL,
-      messages: [{ role: "system", content: SYSTEM_PROMPT }, ...recentMessages],
-      max_completion_tokens: 800, // stay under the free-tier limit
-      reasoning_format: "hidden", // only give the final answer, hide the "thinking"
-    });
+    // 🆕 THE AGENT LOOP: ask AI → run tools if asked → repeat (max 5 rounds)
+    for (let round = 0; round < 5; round++) {
+      const completion = await groq.chat.completions.create({
+        model: process.env.GROQ_MODEL,
+        messages,
+        tools,               // 🆕 show the AI the menu of tools
+        tool_choice: "auto", // 🆕 the AI decides if it needs a tool
+        max_completion_tokens: 800, // stay under the free-tier limit
+        reasoning_format: "hidden", // only give the final answer, hide the "thinking"
+      });
 
-    const reply = completion.choices[0].message.content;
+      const aiMessage = completion.choices[0].message;
+
+      // No tool needed? Then this is the final answer, so stop the loop
+      if (!aiMessage.tool_calls || aiMessage.tool_calls.length === 0) {
+        reply = aiMessage.content;
+        break;
+      }
+
+      // The AI asked for tools: remember what it asked for
+      messages.push({
+        role: "assistant",
+        content: aiMessage.content || "",
+        tool_calls: aiMessage.tool_calls,
+      });
+
+      // Run each tool and give the AI the result
+      for (const toolCall of aiMessage.tool_calls) {
+        const args = JSON.parse(toolCall.function.arguments || "{}");
+        const result = await runTool(toolCall.function.name, args, req.user._id);
+
+        messages.push({
+          role: "tool",
+          tool_call_id: toolCall.id, // which request this result answers
+          content: JSON.stringify(result),
+        });
+      }
+      // ...then loop again so the AI can read the results and reply
+    }
+
+    if (!reply) reply = "Sorry, I couldn't finish that. Please try again.";
 
     // 5. Save the AI's reply too
     chat.messages.push({ role: "assistant", content: reply });
@@ -54,7 +99,7 @@ export const sendMessage = async (req, res) => {
   }
 };
 
-// GET my chat history
+// GET my chat history (no change)
 export const getChat = async (req, res) => {
   try {
     const chat = await Chat.findOne({ user: req.user._id });
@@ -68,7 +113,7 @@ export const getChat = async (req, res) => {
   }
 };
 
-// CLEAR my chat
+// CLEAR my chat (no change)
 export const clearChat = async (req, res) => {
   try {
     await Chat.findOneAndDelete({ user: req.user._id });
