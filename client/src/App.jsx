@@ -5,6 +5,8 @@ import Tasks from "./pages/Tasks.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Chat from "./pages/Chat.jsx";
 import Notes from "./pages/Notes.jsx";
+import Upgrade from "./pages/Upgrade.jsx";
+import UpgradeSuccess from "./pages/UpgradeSuccess.jsx";
 
 function App(){
   return(
@@ -31,6 +33,22 @@ function App(){
              element={
               <ProtectedRoute>
                 <Notes />
+              </ProtectedRoute>
+             }
+             />
+              <Route 
+             path="/upgrade"
+             element={
+              <ProtectedRoute>
+                <Upgrade />
+              </ProtectedRoute>
+             }
+             />
+              <Route 
+             path="/upgrade/success"
+             element={
+              <ProtectedRoute>
+                <UpgradeSuccess />
               </ProtectedRoute>
              }
              />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api";
+import Navbar from "../components/Navbar";
 
 function Notes() {
   const [notes, setNotes] = useState([]);
@@ -64,8 +65,10 @@ function Notes() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
-      <h1 className="text-3xl font-bold text-gray-800">My Notes</h1>
+    <div className="min-h-screen bg-gray-100">
+      <Navbar />
+      <div className="max-w-3xl mx-auto p-6">
+        <h1 className="text-3xl font-bold text-gray-800">My Notes</h1>
       <p className="text-gray-500 mb-6">{notes.length} notes</p>
 
       {/* Form */}
@@ -123,8 +126,9 @@ function Notes() {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }
 
-export default Notes;
+export default Notes; 
