@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js";
 dotenv.config(); //load value from env  
 
 const app=express();
@@ -24,6 +25,7 @@ app.get("/api/health",(req ,res)=>{
 });
 app.use("/api/auth",authRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/chat",chatRoutes);
 //Route not found  
 app.use((req ,res)=>{
     res.status(404).json({
