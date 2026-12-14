@@ -45,7 +45,11 @@ function Chat() {
       // 2. Ask the server (which asks Groq)
       const res = await API.post("/chat", { message: text });
       // 3. Show the AI's reply
-      setMessages((prev) => [...prev, { role: "assistant", content: res.data.reply }]);
+      // 🆕 also keep the note titles the AI used (sources)
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: res.data.reply, sources: res.data.sources },
+      ]);
     } catch (err) {
       console.log(err);
       setError(err.response?.data?.message || "AI could not reply");
@@ -102,6 +106,13 @@ function Chat() {
                 // AI message: left side, grey, with Markdown
                 <div className="max-w-[80%] bg-gray-100 text-gray-800 px-4 py-2 rounded-2xl rounded-bl-sm prose prose-sm">
                   <ReactMarkdown>{msg.content}</ReactMarkdown>
+
+                  {/* 🆕 Show which notes the AI used (only if there are any) */}
+                  {msg.sources?.length > 0 && (
+                    <p className="not-prose mt-2 pt-2 border-t border-gray-300 text-xs text-gray-500">
+                      📝 From your notes: {msg.sources.join(", ")}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
