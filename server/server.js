@@ -6,6 +6,7 @@ import authRoutes from "./routes/authRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import noteRoutes from "./routes/noteRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
 dotenv.config(); //load value from env  
 
 const app=express();
@@ -28,6 +29,7 @@ app.use("/api/auth",authRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/chat",chatRoutes);
 app.use("/api/notes",noteRoutes);
+app.use("/api/payments",paymentRoutes);
 //Route not found  
 app.use((req ,res)=>{
     res.status(404).json({
