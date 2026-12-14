@@ -3,6 +3,7 @@ import Signup from "./pages/Signup.jsx";
 import Login from "./pages/Login.jsx";
 import Tasks from "./pages/Tasks.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import Chat from "./pages/Chat.jsx";
 
 function App(){
   return(
@@ -16,6 +17,14 @@ function App(){
           <Tasks/>
         </ProtectedRoute>
         }/>
+        <Route 
+           path="/chat"
+           element={
+            <ProtectedRoute>
+              <Chat />
+            </ProtectedRoute>
+           }
+           />
     </Routes>
     </BrowserRouter>
   );
