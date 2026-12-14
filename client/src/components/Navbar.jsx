@@ -22,6 +22,7 @@ function Navbar(){
                 <div className="flex items-center gap-4">
                     <NavLink to="/tasks" className={linkStyle}>Tasks</NavLink>
                     <NavLink to="/chat" className={linkStyle}>Chat</NavLink>
+                    <NavLink to="/notes" className={linkStyle}>Notes</NavLink>
                 </div>
                 <div className="flex items-center gap-3">
                     <span className="text-sm text-gray-600">Hi, {user?.name}</span>

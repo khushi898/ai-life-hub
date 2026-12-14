@@ -4,6 +4,7 @@ import Login from "./pages/Login.jsx";
 import Tasks from "./pages/Tasks.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Chat from "./pages/Chat.jsx";
+import Notes from "./pages/Notes.jsx";
 
 function App(){
   return(
@@ -25,6 +26,14 @@ function App(){
             </ProtectedRoute>
            }
            />
+           <Route 
+             path="/notes"
+             element={
+              <ProtectedRoute>
+                <Notes />
+              </ProtectedRoute>
+             }
+             />
     </Routes>
     </BrowserRouter>
   );
