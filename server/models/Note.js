@@ -18,4 +18,8 @@ const noteSchema=new mongoose.Schema({
 },
     {timestamps:true}
 );
+noteSchema.index({
+    title:"text",
+    content:"text"
+});
 export default mongoose.model("Note",noteSchema);

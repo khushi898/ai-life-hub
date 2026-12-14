@@ -1,9 +1,11 @@
 import Groq from "groq-sdk";
 import Chat from "../models/Chat.js";
-import { tools, runTool } from "../ai/tools.js"; // 🆕 NEW: the AI's tools
+import { tools, runTool } from "../ai/tools.js"; // the AI's tools
+import { findRelevantNotes, buildNotesContext } from "../ai/rag.js"; // 🆕 RAG
 
-// 🆕 CHANGED: instructions are now a function, so it knows today's date
-const getSystemPrompt = () => {
+// Instructions are a function, so it knows today's date
+// 🆕 CHANGED: it now also takes the user's notes (notesContext)
+const getSystemPrompt = (notesContext = "") => {
   const today = new Date().toISOString().slice(0, 10); // e.g. 2026-12-14
   return (
     "You are the friendly assistant inside AI Life Hub. " +
@@ -11,11 +13,12 @@ const getSystemPrompt = () => {
     `Today's date is ${today}. ` +
     "When the user asks to add, show or complete tasks, use the tools. " +
     "After using a tool, briefly confirm what you did. " +
-    "Keep answers short, clear and kind."
+    "Keep answers short, clear and kind." +
+    (notesContext ? `\n\n${notesContext}` : "") // 🆕 add notes only if we found some
   );
 };
 
-// SEND a message, get the AI reply (the AI can now use tools)
+// SEND a message, get the AI reply (the AI can use tools + read your notes)
 export const sendMessage = async (req, res) => {
   try {
     const { message } = req.body;
@@ -39,20 +42,28 @@ export const sendMessage = async (req, res) => {
       content: m.content,
     }));
 
-    // 🆕 The conversation we send: instructions + recent messages
-    const messages = [{ role: "system", content: getSystemPrompt() }, ...recentMessages];
+    // 🆕 RAG: RETRIEVE notes that match the question...
+    const notes = await findRelevantNotes(req.user._id, message);
+    // ...and turn them into text the AI can read
+    const notesContext = buildNotesContext(notes);
+
+    // The conversation we send: instructions (+ notes) + recent messages
+    const messages = [
+      { role: "system", content: getSystemPrompt(notesContext) }, // 🆕 CHANGED
+      ...recentMessages,
+    ];
 
     // 4. Ask Groq
     const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
     let reply = "";
 
-    // 🆕 THE AGENT LOOP: ask AI → run tools if asked → repeat (max 5 rounds)
+    // THE AGENT LOOP: ask AI → run tools if asked → repeat (max 5 rounds)
     for (let round = 0; round < 5; round++) {
       const completion = await groq.chat.completions.create({
         model: process.env.GROQ_MODEL,
         messages,
-        tools,               // 🆕 show the AI the menu of tools
-        tool_choice: "auto", // 🆕 the AI decides if it needs a tool
+        tools,               // show the AI the menu of tools
+        tool_choice: "auto", // the AI decides if it needs a tool
         max_completion_tokens: 800, // stay under the free-tier limit
         reasoning_format: "hidden", // only give the final answer, hide the "thinking"
       });
@@ -92,7 +103,12 @@ export const sendMessage = async (req, res) => {
     chat.messages.push({ role: "assistant", content: reply });
     await chat.save();
 
-    res.status(200).json({ status: true, reply });
+    // 🆕 also send back which notes were used (handy for showing "sources" later)
+    res.status(200).json({
+      status: true,
+      reply,
+      sources: notes.map((n) => n.title),
+    });
   } catch (error) {
     console.log(error);
     res.status(500).json({ status: false, message: error.message });
