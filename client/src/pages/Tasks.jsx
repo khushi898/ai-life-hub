@@ -1,123 +1,143 @@
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useState,useEffect } from "react";
 import API from "../api";
+import Navbar from "../components/Navbar";
 
-function Tasks(){
+function Tasks() {
+  const [tasks, setTasks] = useState([]);
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
-    const [tasks,setTasks]=useState([]);
-    const [title,setTitle]=useState("");
-    const [error,setError]=useState("");
-    const navigate=useNavigate();
-    const user=JSON.parse(localStorage.getItem("user"));
+  // Used only if the token has expired
+  const logoutExpired = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login");
+  };
 
-    const handleLogout=()=>{
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        navigate("/login");
-    };
-
-    //get all task when page open  
-    useEffect(()=>{
-        const fetchTasks=async()=>{
-            try{
-                const res=await API.get("/tasks");
-                setTasks(res.data.tasks);
-            }catch(err){
-                console.log(err);
-                if(err.response?.status=== 401){
-                 handleLogout();
-                }else{
-                    setError("Could not load tasks");
-                }
-            }
-        };
-        fetchTasks();
-    },[]);
-
-    //Add a task  
-    const addTask=async(e)=>{
-        e.preventDefault();
-        if(!title.trim())
-            return;  //do not add empty  
-    
-        try{
-            const res=await API.post("/tasks",{title});
-            setTasks([res.data.task, ...tasks]);
-            setTitle("");
-        }catch(err){
-            conaole.log(err);
-            setError(err.response?.data?.message || "Could not add task");
+  // GET all tasks when the page opens
+  useEffect(() => {
+    const fetchTasks = async () => {
+      try {
+        const res = await API.get("/tasks");
+        setTasks(res.data.tasks);
+      } catch (err) {
+        console.log(err);
+        if (err.response?.status === 401) {
+          logoutExpired();
+        } else {
+          setError("Could not load tasks");
         }
+      }
     };
-    //toggle done  
+    fetchTasks();
+  }, []);
 
-    const toggleDone=async(task)=>{
-        const newStatus=task.status==="done" ? "todo":"done";
+  // ADD
+  const addTask = async (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
 
-        try{
-            const res=await API.put(`/tasks/${task._id}`, {status:newStatus});
+    try {
+      const res = await API.post("/tasks", { title });
+      setTasks([res.data.task, ...tasks]);
+      setTitle("");
+    } catch (err) {
+      console.log(err);
+      setError(err.response?.data?.message || "Could not add task");
+    }
+  };
 
-            //replace thwe old task with updated one  
-            setTasks(tasks.map((t)=>(t._id===task._id ? res.data.task : t)));
-        }catch(err){
-            console.log(err);
-            setError("Could not update task");
-        }
-    };
+  // TOGGLE done / todo
+  const toggleDone = async (task) => {
+    const newStatus = task.status === "done" ? "todo" : "done";
+    try {
+      const res = await API.put(`/tasks/${task._id}`, { status: newStatus });
+      setTasks(tasks.map((t) => (t._id === task._id ? res.data.task : t)));
+    } catch (err) {
+      console.log(err);
+      setError("Could not update task");
+    }
+  };
 
-    //delete a task  
+  // DELETE
+  const deleteTask = async (id) => {
+    try {
+      await API.delete(`/tasks/${id}`);
+      setTasks(tasks.filter((t) => t._id !== id));
+    } catch (err) {
+      console.log(err);
+      setError("Could not delete task");
+    }
+  };
 
-    const deleteTask=async(id)=>{
-        try{
-            await API.delete(`/tasks/${id}`);
-            setTasks(tasks.filter((t)=>t._id!==id));
-        }catch(err){
-            console.log(err);
-            setError("Could not delete a task");
-        }
-    };
+  // How many tasks are not done yet
+  const remaining = tasks.filter((t) => t.status !== "done").length;
 
-    return (
-        <div>
-            <h2>Welcome, {user?.name}</h2>
-            <button onClick={handleLogout}>Logout</button>
-<h3>My Tasks</h3>
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <Navbar />
 
-      {/* Add task form */}
-      <form onSubmit={addTask}>
-        <input
-          type="text"
-          placeholder="New task..."
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <button type="submit">Add</button>
-      </form>
+      <main className="max-w-3xl mx-auto px-4 py-8">
+        <h2 className="text-2xl font-bold text-gray-800">My Tasks</h2>
+        <p className="text-gray-500 mb-6">{remaining} left to do</p>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+        {/* Add task form */}
+        <form onSubmit={addTask} className="flex gap-2 mb-4">
+          <input
+            type="text"
+            placeholder="What do you need to do?"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="flex-1 border border-gray-300 rounded-lg px-4 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          />
+          <button
+            type="submit"
+            className="bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold hover:bg-indigo-700"
+          >
+            Add
+          </button>
+        </form>
 
-      {/* Task list */}
-      {tasks.length === 0 ? (
-        <p>No tasks yet. Add one above!</p>
-      ) : (
-        <ul>
-          {tasks.map((task) => (
-            <li key={task._id}>
-              <span
-                style={{
-                  textDecoration: task.status === "done" ? "line-through" : "none",
-                }}
+        {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+
+        {/* Task list */}
+        {tasks.length === 0 ? (
+          <div className="bg-white rounded-xl p-8 text-center text-gray-500">
+            No tasks yet. Add your first one above ✨
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {tasks.map((task) => (
+              <li
+                key={task._id}
+                className="bg-white rounded-xl shadow-sm px-4 py-3 flex items-center gap-3"
               >
-                {task.title}
-              </span>{" "}
-              <button onClick={() => toggleDone(task)}>
-                {task.status === "done" ? "Undo" : "Done"}
-              </button>{" "}
-              <button onClick={() => deleteTask(task._id)}>Delete</button>
-            </li>
-          ))}
-        </ul>
-      )}
+                <input
+                  type="checkbox"
+                  checked={task.status === "done"}
+                  onChange={() => toggleDone(task)}
+                  className="w-5 h-5 accent-indigo-600 cursor-pointer"
+                />
+                <span
+                  className={`flex-1 ${
+                    task.status === "done" ? "line-through text-gray-400" : "text-gray-800"
+                  }`}
+                >
+                  {task.title}
+                </span>
+                <button
+                  onClick={() => deleteTask(task._id)}
+                  className="text-sm text-red-500 hover:text-red-700"
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
     </div>
   );
 }
