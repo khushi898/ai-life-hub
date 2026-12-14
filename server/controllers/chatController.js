@@ -99,8 +99,12 @@ export const sendMessage = async (req, res) => {
 
     if (!reply) reply = "Sorry, I couldn't finish that. Please try again.";
 
-    // 5. Save the AI's reply too
-    chat.messages.push({ role: "assistant", content: reply });
+    // 5. Save the AI's reply too (🆕 with the note titles it used)
+    chat.messages.push({
+      role: "assistant",
+      content: reply,
+      sources: notes.map((n) => n.title),
+    });
     await chat.save();
 
     // 🆕 also send back which notes were used (handy for showing "sources" later)

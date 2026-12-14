@@ -12,6 +12,10 @@ const messageSchema=new mongoose.Schema(
             type:String,
             required:true,
         },
+        sources:{
+            type:[String],
+            default:[]
+        },
     },
     {timestamps:true}
 );
